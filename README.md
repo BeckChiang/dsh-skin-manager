@@ -45,6 +45,11 @@ node test/smoke.mjs   # 32 项：契约安装、注册/挂载/切档/卸载、�
 - **舞台常驻不重建**：皮肤切换只 `destroy()` 旧句柄，舞台本身复用，避免闪一帧空白。
 - **失败可见**：`mount()`/`setMode()` 抛异常只写面板错误条，不冒泡到 DSH。
 
+## 配套皮肤
+
+- [`@beckchiang/dsh-energy-skin`](https://github.com/BeckChiang/dsh-energy-skin)：Google「能量」风格，三层光 + 1+1=3 交叠高光 + 像素鲸跃出，三档省电；装了本插件就会出现在「已接入的皮肤」里。
+- 未适配的旧皮肤（如海洋皮肤）继续走「独立模式皮肤」栏：管理器只探测与开关，不改它的代码和视觉。
+
 ## License
 
 MIT
