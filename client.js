@@ -349,6 +349,12 @@ try {
 }
 
 function legacyState() {
+  // A legacy skin that also registered a hosted adapter is no longer "standalone":
+  // it must appear once, in the hosted list. Match by package name / provider / id.
+  const hostedNames = new Set()
+  for (const def of runtime.defs.values()) {
+    for (const value of [def.id, def.provider, def.package]) if (typeof value === 'string') hostedNames.add(value)
+  }
   return LEGACY_SKINS.map((skin) => {
     let running = false
     try {
@@ -356,13 +362,15 @@ function legacyState() {
     } catch (_) {
       running = false
     }
+    const takenOver = hostedNames.has(skin.pkg)
     return {
       ...skin,
+      takenOver,
       installed: running || lsGet(skin.key) !== null,
       running,
       enabled: lsGet(skin.key) === 'true',
     }
-  })
+  }).filter((skin) => !skin.takenOver)
 }
 
 function snapshot() {
@@ -550,6 +558,22 @@ window.__ModuleLoader__.load({
             ),
       )
 
+      const diagnostics = h(
+        'div',
+        { style: S.card },
+        h('div', { style: S.title }, '诊断'),
+        h(
+          'div',
+          { style: S.note },
+          [
+            '已注册：' + (skins.length ? skins.map((s) => `${s.id}(${s.version || '?'})`).join('、') : '（无）'),
+            '能量模块全局：' + (window.__energySkin ? '存在' : '不存在'),
+            '能量自报状态：' + (window.__energySkinStatus || '未上报'),
+            '海洋独立开关键：' + String(lsGet(LEGACY_KEY)),
+          ].join('　|　'),
+        ),
+      )
+
       const modes = h(
         'div',
         { style: S.card },
@@ -647,6 +671,7 @@ window.__ModuleLoader__.load({
         errorBar,
         current,
         hosted,
+        diagnostics,
         modes,
         legacy,
         h(
