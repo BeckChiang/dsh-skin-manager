@@ -1,0 +1,15 @@
+# Changelog
+
+## 0.1.0 — 2026-12-09
+
+首个版本，给 DSH 皮肤一个统一开关。
+
+- 对外契约 `window.__DSHSkinHost`（`dsh-skin-host/1`）：模块求值即安装，不等 React、不等面板渲染；`dsh-skin-host-ready` 事件兜住加载顺序颠倒。
+- 舞台单例 `#dsh-skin-stage`（`fixed; inset:0; z-index:0; pointer-events:none`）：切换皮肤只销毁旧句柄、复用舞台，不闪白帧。
+- 互斥三条路：托管皮肤之间互斥；与独立模式皮肤（`ossEnabled` / `#__open-sea-skin__`）互斥并提示"关掉并刷新"；自身重载不重复注册。
+- 省电档 `auto / full / balanced / low`：写 `localStorage['dsh.skin.mode']`、`<html data-dsh-skin-mode>`，调皮肤 `setMode()`，发 `dsh-skin-mode` 事件；`prefers-reduced-motion` 优先于档位。
+- `auto` 判定：reduced-motion → balanced；移动 UA / `deviceMemory<=2` / `hardwareConcurrency<=2` → low；触屏且 mem<=4 或 cores<=4 → balanced；其余 full。
+- 记住 `dsh.skin.active`；皮肤晚于管理器加载时在 `register()` 里补挂载。
+- 设置面板挂 `settings.section`（id `skin-manager`，order 46，「皮肤」），样式只用 `--dsw-alias-*` token。
+- Host 半边只打一行日志，无路由无服务；管理器卸掉后皮肤照常独立运行。
+- `test/smoke.mjs`：零依赖最小 DOM/React 替身，4 场景 32 项断言，覆盖注册/挂载/切档/卸载、加载顺序颠倒、与独立皮肤共存、自动档判定。

@@ -1,0 +1,42 @@
+{
+  "name": "@beckchiang/dsh-skin-manager",
+  "version": "0.1.0",
+  "description": "One switch for DSH skins: registers a window.__DSHSkinHost contract so skins can mount/unmount and switch power modes from Settings instead of fighting over the same background layer. Skins keep working without it.",
+  "type": "module",
+  "license": "MIT",
+  "author": "BeckChiang",
+  "keywords": [
+    "dsh",
+    "dsh-plugin",
+    "deepseek-harness",
+    "deepseek",
+    "skin",
+    "theme",
+    "background",
+    "power-saving"
+  ],
+  "exports": {
+    ".": "./index.js",
+    "./client": "./client.js",
+    "./icon": "./icon.svg"
+  },
+  "files": [
+    "index.js",
+    "client.js",
+    "cordis.patch.yml",
+    "icon.svg",
+    "docs/CONTRACT.md",
+    "README.md",
+    "CHANGELOG.md",
+    "LICENSE"
+  ],
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "immediately": true
+    }
+  }
+}

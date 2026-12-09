@@ -1,0 +1,3 @@
+- insert:
+    - id: skin-manager
+      name: '@beckchiang/dsh-skin-manager'
