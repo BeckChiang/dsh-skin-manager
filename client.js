@@ -17,7 +17,7 @@
 // try/catch，异常只写进面板的 error 条。
 
 const MODULE_ID = '@beckchiang/dsh-skin-manager'
-const PLUGIN_VERSION = '0.1.5'
+const PLUGIN_VERSION = '0.1.6'
 const HOST_VERSION = 1
 const HOST_API = 'dsh-skin-host/1'
 const ACTIVE_KEY = 'dsh.skin.active'
@@ -515,6 +515,31 @@ function snapshot() {
   }
 }
 
+const PANEL_CSS = `
+#dsh-skin-root .dsp-btn{font:inherit;font-size:12px;line-height:1.5;padding:4px 10px;border-radius:8px;
+  border:1px solid var(--dsw-alias-border-l1);background:var(--dsw-alias-bg-layer-2);
+  color:var(--dsw-alias-label-primary);cursor:pointer;transition:background-color .15s ease,border-color .15s ease}
+#dsh-skin-root .dsp-btn:hover{background:var(--dsw-alias-bg-layer-3,var(--dsw-alias-bg-layer-2))}
+#dsh-skin-root .dsp-btn.primary{background:var(--dsw-alias-brand-primary);border-color:var(--dsw-alias-brand-primary);color:var(--dsw-alias-bg-base)}
+#dsh-skin-root .dsp-btn.primary:hover{filter:brightness(1.08)}
+body[data-ds-dark-theme] #dsh-skin-root .dsp-btn{background:#262b36;border-color:#3b4354;color:#e9eef7}
+body[data-ds-dark-theme] #dsh-skin-root .dsp-btn:hover{background:#2f3644}
+body[data-ds-dark-theme] #dsh-skin-root .dsp-btn.primary{background:#3f6bf0;border-color:#3f6bf0;color:#fff}
+body[data-ds-dark-theme] #dsh-skin-root .dsp-btn.primary:hover{background:#5078f5}
+`
+
+function ensurePanelCss() {
+  try {
+    if (document.getElementById('dsh-skin-ui')) return
+    const style = document.createElement('style')
+    style.id = 'dsh-skin-ui'
+    style.textContent = PANEL_CSS
+    ;(document.head || document.documentElement).appendChild(style)
+  } catch (_) {
+    /* 忽略 */
+  }
+}
+
 const S = {
   card: {
     border: '1px solid var(--dsw-alias-border-l2)',
@@ -645,7 +670,7 @@ window.__ModuleLoader__.load({
                 : '没有任何皮肤接管背景，界面保持原生外观',
             ),
           ),
-          activeSkin ? h('button', { style: S.button, type: 'button', onClick: () => choose(null) }, '停用') : null,
+          activeSkin ? h('button', { className: 'dsp-btn', type: 'button', onClick: () => choose(null) }, '停用') : null,
         ),
       )
 
@@ -681,8 +706,8 @@ window.__ModuleLoader__.load({
                   ),
                 ),
                 skin.id === view.activeId
-                  ? h('button', { style: S.button, type: 'button', onClick: () => choose(null) }, '停用')
-                  : h('button', { style: S.buttonPrimary, type: 'button', onClick: () => choose(skin.id) }, '启用'),
+                  ? h('button', { className: 'dsp-btn', type: 'button', onClick: () => choose(null) }, '停用')
+                  : h('button', { className: 'dsp-btn primary', type: 'button', onClick: () => choose(skin.id) }, '启用'),
               ),
             ),
       )
@@ -768,7 +793,7 @@ window.__ModuleLoader__.load({
                 skin.installed
                   ? h(
                       'button',
-                      { style: S.button, type: 'button', onClick: () => toggleLegacy(skin) },
+                      { className: 'dsp-btn', type: 'button', onClick: () => toggleLegacy(skin) },
                       skin.enabled ? '关闭并刷新' : '开启并刷新',
                     )
                   : null,
@@ -790,15 +815,17 @@ window.__ModuleLoader__.load({
             ' ',
             h(
               'button',
-              { style: { ...S.button, borderColor: 'currentColor' }, type: 'button', onClick: refresh },
+              { className: 'dsp-btn', type: 'button', onClick: refresh },
               '知道了',
             ),
           )
         : null
 
+      ensurePanelCss()
+
       return h(
         'div',
-        { style: { maxWidth: 560, padding: '4px 2px 24px' } },
+        { id: 'dsh-skin-root', style: { maxWidth: 560, padding: '4px 2px 24px' } },
         header,
         errorBar,
         current,
