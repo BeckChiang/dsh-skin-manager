@@ -237,6 +237,14 @@ function restoreBackdrop() {
 }
 
 function unmount() {
+  const stage = document.getElementById(STAGE_ID)
+  if (stage) {
+    try {
+      stage.style.setProperty('z-index', '0')
+    } catch (_) {
+      /* 忽略 */
+    }
+  }
   const handle = runtime.mounted
   runtime.mounted = null
   runtime.activeId = null
@@ -283,6 +291,13 @@ function mount(id) {
     return false
   }
   const mode = effectiveMode()
+  // 需要“叠在内容之上再挖洞”的皮肤（能量）声明 elevated：舞台升到内容层之上，
+  // 面板/弹窗（z-index 6000+）仍在它上面。普通皮肤（海洋）保持 z-index 0。
+  try {
+    el.style.setProperty('z-index', def.elevated ? '50' : '0')
+  } catch (_) {
+    /* 忽略 */
+  }
   try {
     const handle = def.mount(el, {
       mode,
