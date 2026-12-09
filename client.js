@@ -17,7 +17,7 @@
 // try/catch，异常只写进面板的 error 条。
 
 const MODULE_ID = '@beckchiang/dsh-skin-manager'
-const PLUGIN_VERSION = '0.1.3'
+const PLUGIN_VERSION = '0.1.4'
 const HOST_VERSION = 1
 const HOST_API = 'dsh-skin-host/1'
 const ACTIVE_KEY = 'dsh.skin.active'
@@ -182,7 +182,10 @@ function setRootState(id, mode) {
 // 这就是「皮肤挂在 1920×1232 的舞台里、却什么也看不见」的原因。
 // 有皮肤接管时把底色让成透明，卸载时原样还回去。只改 CSS 变量与一层极薄的
 // 兜底样式，不动主题定义、不碰面板自身的层级。
-const BACKDROP_TOKENS = ['--dsw-alias-bg-base']
+/**
+ * 舞台要能被看见，DSH 最外层的画布底色必须是透明的。这里只负责这一层：
+ * 别名 token 交给皮肤自己上（它们知道该用多少透明度才既看得见又不糊字）。
+ */
 let backdropSaved = null
 
 function applyBackdrop() {
@@ -190,13 +193,6 @@ function applyBackdrop() {
   try {
     const root = document.documentElement
     backdropSaved = {}
-    for (const token of BACKDROP_TOKENS) {
-      backdropSaved[token] = {
-        value: root.style.getPropertyValue(token),
-        priority: root.style.getPropertyPriority(token),
-      }
-      root.style.setProperty(token, 'transparent')
-    }
     if (!document.getElementById('dsh-skin-backdrop')) {
       const style = document.createElement('style')
       style.id = 'dsh-skin-backdrop'
