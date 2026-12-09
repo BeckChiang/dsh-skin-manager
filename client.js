@@ -17,6 +17,7 @@
 // try/catch，异常只写进面板的 error 条。
 
 const MODULE_ID = '@beckchiang/dsh-skin-manager'
+const PLUGIN_VERSION = '0.1.1'
 const HOST_VERSION = 1
 const HOST_API = 'dsh-skin-host/1'
 const ACTIVE_KEY = 'dsh.skin.active'
@@ -133,7 +134,16 @@ function stageElement() {
 
 // ---- 运行时状态 -------------------------------------------------------------
 const runtime = {
-  defs: new Map(), // id -> 皮肤定义
+  // 共享注册表：客户端模块可能被求值两次（不同批次/副本），注册表放 window 上，
+  // 让所有副本看到同一份皮肤列表，而不是各自持有一个空 Map。
+  defs: (() => {
+    try {
+      if (!(window.__DSHSkinRegistry instanceof Map)) window.__DSHSkinRegistry = new Map()
+      return window.__DSHSkinRegistry
+    } catch (_) {
+      return new Map()
+    }
+  })(),
   mounted: null, // 当前挂载返回的句柄
   activeId: null,
   error: '',
@@ -321,19 +331,34 @@ const host = {
   },
 }
 
-// 已经有一个 host 就不要再覆盖（两个管理器同时装的情况）：退化成只读观察者，
-// 不抢舞台。
+// 已经有一个 host 就不要覆盖（模块被求值两次、或同时装了另一个管理器）：
+// 本副本退化成门面，全部转调现存宿主。以前这里把 register/activate 换成空函数，
+// 结果是「皮肤注册成功、宿主列表却是空的」——注册进了一个谁也看不见的副本。
 if (window.__DSHSkinHost && window.__DSHSkinHost.api === HOST_API) {
-  host.register = () => () => {}
-  host.unregister = () => {}
-  host.activate = () => false
-  host.setMode = () => false
+  const existing = window.__DSHSkinHost
+  host.register = (def) => existing.register(def)
+  host.unregister = (id) => existing.unregister(id)
+  host.activate = (id) => existing.activate(id)
+  host.setMode = (mode) => existing.setMode(mode)
+  host.getSkins = () => existing.getSkins()
+  host.getActive = () => existing.getActive()
+  host.getMode = () => existing.getMode()
+  host.getModeChoice = () => existing.getModeChoice()
+  host.onChange = (fn) => existing.onChange(fn)
 } else {
   try {
     window.__DSHSkinHost = host
   } catch (_) {
     /* 只读 window 的极端情况 */
   }
+}
+
+// 同一页面里这个模块可能被求值多次（不同批次/副本）。此时 window 上的宿主才是
+// 皮肤实际注册进去的那个；若对着本副本的闭包渲染，就会出现「已注册：（无）」
+// 但皮肤自报 registered 的假象。所有读写都先走 window 上的宿主。
+function liveHost() {
+  const candidate = window.__DSHSkinHost
+  return candidate && typeof candidate.getSkins === 'function' ? candidate : host
 }
 
 // 启动：把档位写进 <html>，在没有独立皮肤抢先时恢复上次选择。
@@ -344,10 +369,13 @@ function boot() {
   const wanted = lsGet(ACTIVE_KEY) || ''
   if (wanted && !legacyEnabled() && runtime.defs.has(wanted)) activate(wanted)
 }
-try {
-  boot()
-} catch (_) {
-  /* 启动失败也不能拖垮 DSH */
+// 只有真正持有 window 宿主的那个副本负责启动与恢复，否则两次求值会各挂一遍皮肤。
+if (window.__DSHSkinHost === host) {
+  try {
+    boot()
+  } catch (_) {
+    /* 启动失败也不能拖垮 DSH */
+  }
 }
 
 function legacyState() {
@@ -377,8 +405,8 @@ function legacyState() {
 
 function snapshot() {
   return {
-    skins: host.getSkins(),
-    activeId: runtime.activeId,
+    skins: liveHost().getSkins(),
+    activeId: liveHost().getActive() || runtime.activeId,
     storedActive: lsGet(ACTIVE_KEY) || '',
     choice: storedMode(),
     mode: effectiveMode(),
@@ -455,13 +483,13 @@ window.__ModuleLoader__.load({
     function SkinManagerPanel() {
       const [view, setView] = useState(snapshot)
 
-      useEffect(() => host.onChange(() => setView(snapshot())), [])
+      useEffect(() => liveHost().onChange(() => setView(snapshot())), [])
 
       const refresh = useCallback(() => setView(snapshot()), [])
 
       const choose = useCallback(
         (id) => {
-          host.activate(id)
+          liveHost().activate(id)
           refresh()
         },
         [refresh],
@@ -469,7 +497,7 @@ window.__ModuleLoader__.load({
 
       const pickMode = useCallback(
         (mode) => {
-          host.setMode(mode)
+          liveHost().setMode(mode)
           refresh()
         },
         [refresh],
@@ -496,7 +524,7 @@ window.__ModuleLoader__.load({
         'div',
         { style: { marginBottom: 14 } },
         h('div', { style: { fontSize: 15, fontWeight: 600 } }, '皮肤'),
-        h('div', { style: S.sub }, '统一开关。皮肤可以脱离本插件独立运行，接入后由这里托管挂载与省电档。'),
+        h('div', { style: S.sub }, '统一开关。皮肤可以脱离本插件独立运行，接入后由这里托管挂载与省电档。v' + PLUGIN_VERSION),
       )
 
       const current = h(
