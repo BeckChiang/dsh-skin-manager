@@ -17,7 +17,7 @@
 // try/catch，异常只写进面板的 error 条。
 
 const MODULE_ID = '@beckchiang/dsh-skin-manager'
-const PLUGIN_VERSION = '0.1.1'
+const PLUGIN_VERSION = '0.1.2'
 const HOST_VERSION = 1
 const HOST_API = 'dsh-skin-host/1'
 const ACTIVE_KEY = 'dsh.skin.active'
@@ -412,6 +412,15 @@ function snapshot() {
     mode: effectiveMode(),
     detected: detectMode(),
     legacy: legacyState(),
+    stage: (() => {
+      try {
+        const el = document.getElementById(STAGE_ID)
+        if (!el) return '无舞台'
+        return el.clientWidth + 'x' + el.clientHeight + '/' + el.children.length + '子'
+      } catch (_) {
+        return '读不到'
+      }
+    })(),
     error: runtime.error,
   }
 }
@@ -600,6 +609,9 @@ window.__ModuleLoader__.load({
             '能量模块全局：' + (window.__energySkin ? '存在' : '不存在'),
             '能量自报状态：' + (window.__energySkinStatus || '未上报'),
             '海洋独立开关键：' + String(lsGet(LEGACY_KEY)),
+            '舞台：' + view.stage,
+            '挂载记录：' + (window.__energySkinMounted ? JSON.stringify(window.__energySkinMounted) : '无'),
+            '最近错误：' + (view.error || '无'),
           ].join('　|　'),
         ),
       )
