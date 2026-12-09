@@ -1,3 +1,5 @@
+// 客户端模块会被拼进同一个 bundle：整体包进 IIFE，避免顶层声明与其他插件重名。
+(function () {
 // Client half of @beckchiang/dsh-skin-manager.
 //
 // 目标：给「一套或多套皮肤」一个统一开关，同时保证皮肤本身**不依赖**本插件。
@@ -707,3 +709,4 @@ window.__ModuleLoader__.load({
     }
   },
 })
+})()
