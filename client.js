@@ -17,7 +17,7 @@
 // try/catch，异常只写进面板的 error 条。
 
 const MODULE_ID = '@beckchiang/dsh-skin-manager'
-const PLUGIN_VERSION = '0.1.2'
+const PLUGIN_VERSION = '0.1.3'
 const HOST_VERSION = 1
 const HOST_API = 'dsh-skin-host/1'
 const ACTIVE_KEY = 'dsh.skin.active'
@@ -178,6 +178,57 @@ function setRootState(id, mode) {
   }
 }
 
+// 舞台是「背景层」：DSH 默认在界面容器上画不透明底色，会把舞台整层盖住——
+// 这就是「皮肤挂在 1920×1232 的舞台里、却什么也看不见」的原因。
+// 有皮肤接管时把底色让成透明，卸载时原样还回去。只改 CSS 变量与一层极薄的
+// 兜底样式，不动主题定义、不碰面板自身的层级。
+const BACKDROP_TOKENS = ['--dsw-alias-bg-base']
+let backdropSaved = null
+
+function applyBackdrop() {
+  if (backdropSaved) return
+  try {
+    const root = document.documentElement
+    backdropSaved = {}
+    for (const token of BACKDROP_TOKENS) {
+      backdropSaved[token] = {
+        value: root.style.getPropertyValue(token),
+        priority: root.style.getPropertyPriority(token),
+      }
+      root.style.setProperty(token, 'transparent')
+    }
+    if (!document.getElementById('dsh-skin-backdrop')) {
+      const style = document.createElement('style')
+      style.id = 'dsh-skin-backdrop'
+      style.textContent = 'html,body{background-color:transparent!important;}'
+      ;(document.head || root).appendChild(style)
+    }
+  } catch (_) {
+    backdropSaved = null
+  }
+}
+
+function restoreBackdrop() {
+  try {
+    const style = document.getElementById('dsh-skin-backdrop')
+    if (style && style.parentNode) style.parentNode.removeChild(style)
+  } catch (_) {
+    /* 已被外部清掉 */
+  }
+  if (!backdropSaved) return
+  try {
+    const root = document.documentElement
+    for (const token of Object.keys(backdropSaved)) {
+      const saved = backdropSaved[token]
+      if (saved && saved.value) root.style.setProperty(token, saved.value, saved.priority)
+      else root.style.removeProperty(token)
+    }
+  } catch (_) {
+    /* 只读 root 的极端情况 */
+  }
+  backdropSaved = null
+}
+
 function unmount() {
   const handle = runtime.mounted
   runtime.mounted = null
@@ -198,6 +249,7 @@ function unmount() {
   } catch (_) {
     /* 舞台被外部删掉是正常的 */
   }
+  restoreBackdrop()
   setRootState(null)
 }
 
@@ -235,6 +287,7 @@ function mount(id) {
     runtime.mounted = handle && typeof handle === 'object' ? handle : null
     runtime.activeId = id
     runtime.error = ''
+    applyBackdrop()
     applyModeToMounted(mode)
     setRootState(id, mode)
     return true
