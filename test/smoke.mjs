@@ -278,6 +278,10 @@ async function load(opts) {
 {
   console.log('场景 3 · 与独立模式皮肤共存')
   const { host, doc, mod } = await load({ store: { 'dsh.skin.active': 'ocean', ossEnabled: 'true' } })
+  // 真实现里海洋 2.2 起在有宿主时不再自挂；这里用它的舞台节点代表「已经自己挂上了」。
+  const legacyStage = doc.createElement('div')
+  legacyStage.id = '__open-sea-skin__'
+  doc.body.appendChild(legacyStage)
   mod.factory(requireStub).apply({ slots: { inject: (_n, fn) => fn(), register: () => () => {} } })
   const log = []
   host.register(fakeSkin('ocean', log))

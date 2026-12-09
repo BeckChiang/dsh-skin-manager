@@ -1,6 +1,6 @@
 {
   "name": "@beckchiang/dsh-skin-manager",
-  "version": "0.1.4",
+  "version": "0.1.5",
   "description": "One switch for DSH skins: registers a window.__DSHSkinHost contract so skins can mount/unmount and switch power modes from Settings instead of fighting over the same background layer. Skins keep working without it.",
   "type": "module",
   "license": "MIT",

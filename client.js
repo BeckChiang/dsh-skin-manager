@@ -101,6 +101,17 @@ function labelOf(mode) {
 function legacyEnabled() {
   return lsGet(LEGACY_KEY) === 'true'
 }
+
+/** 独立模式皮肤是否真的已经自己挂上了（有舞台节点），而不是只留了个开关键。 */
+function legacyRunning() {
+  return LEGACY_SKINS.some((skin) => {
+    try {
+      return Boolean(document.getElementById('__open-sea-skin__'))
+    } catch (_) {
+      return false
+    }
+  })
+}
 function messageOf(err) {
   if (!err) return '未知错误'
   return String(err.message || err)
@@ -305,7 +316,7 @@ function register(def) {
   emit('registered', { id, name: def.name || id })
   // 插件加载顺序不确定：皮肤可能比本插件晚加载。若它就是上次选中的那套，
   // 现在补挂载（但绝不抢独立模式的舞台）。
-  if (id === (lsGet(ACTIVE_KEY) || '') && !runtime.activeId && !legacyEnabled()) {
+  if (id === (lsGet(ACTIVE_KEY) || '') && !runtime.activeId && !legacyRunning()) {
     mount(id)
     emit('active', { id })
   }
@@ -416,7 +427,22 @@ function boot() {
   setRootState(runtime.activeId, mode)
   emit('ready', { mode })
   const wanted = lsGet(ACTIVE_KEY) || ''
-  if (wanted && !legacyEnabled() && runtime.defs.has(wanted)) activate(wanted)
+  if (!wanted || legacyRunning()) return
+  // 皮肤模块可能晚于本模块求值：先试一次，再在注册事件里补挂。
+  if (runtime.defs.has(wanted)) {
+    activate(wanted)
+    return
+  }
+  let tries = 0
+  const timer = setInterval(() => {
+    tries += 1
+    if (runtime.defs.has(wanted)) {
+      clearInterval(timer)
+      if (!runtime.activeId) activate(wanted)
+      return
+    }
+    if (tries >= 20) clearInterval(timer)
+  }, 250)
 }
 // 只有真正持有 window 宿主的那个副本负责启动与恢复，否则两次求值会各挂一遍皮肤。
 if (window.__DSHSkinHost === host) {
