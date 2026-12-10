@@ -17,7 +17,7 @@
 // try/catch，异常只写进面板的 error 条。
 
 const MODULE_ID = '@beckchiang/dsh-skin-manager'
-const PLUGIN_VERSION = '0.1.6'
+const PLUGIN_VERSION = '0.1.7'
 const HOST_VERSION = 1
 const HOST_API = 'dsh-skin-host/1'
 const ACTIVE_KEY = 'dsh.skin.active'
@@ -348,9 +348,44 @@ function unregister(id) {
   emit('unregistered', { id })
 }
 
+// 切换皮肤时连 DSH 的深浅一起切：能量=深色，海洋=浅色。
+// 首次接管时记住原值，全部停用后还回去。
+let themeBefore = null
+
+function syncTheme(id) {
+  try {
+    const body = document.body
+    if (!body) return
+    const dark = /energy/i.test(id) ? true : /open-sea|ocean/i.test(id) ? false : null
+    if (dark === null) return
+    if (themeBefore === null) themeBefore = body.hasAttribute('data-ds-dark-theme')
+    if (dark) body.setAttribute('data-ds-dark-theme', '')
+    else body.removeAttribute('data-ds-dark-theme')
+    window.dispatchEvent(new Event('resize'))
+  } catch (_) {
+    /* 忽略 */
+  }
+}
+
+function restoreTheme() {
+  try {
+    if (themeBefore === null) return
+    const body = document.body
+    if (!body) return
+    if (themeBefore) body.setAttribute('data-ds-dark-theme', '')
+    else body.removeAttribute('data-ds-dark-theme')
+    window.dispatchEvent(new Event('resize'))
+  } catch (_) {
+    /* 忽略 */
+  } finally {
+    themeBefore = null
+  }
+}
+
 function activate(id) {
   if (id === null || id === undefined || id === '') {
     unmount()
+    restoreTheme()
     lsSet(ACTIVE_KEY, '')
     emit('active', { id: null })
     return true
@@ -362,6 +397,8 @@ function activate(id) {
   }
   lsSet(ACTIVE_KEY, id)
   const ok = mount(id)
+  if (ok) syncTheme(id)
+  else restoreTheme()
   emit('active', { id: ok ? id : null })
   return ok
 }
